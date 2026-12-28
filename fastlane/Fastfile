@@ -8,16 +8,10 @@ platform :ios do
   desc "Build via tauri ios build, export manually, push to TestFlight"
   lane :deploy do
     setup_ci if ENV["CI"]
-    # Installs the shared distribution cert + profile into the CI keychain.
-    # Cert AND profile from the match cache. When the App ID gains a
-    # capability (Sign in with Apple, 2026-07-15), the cached profile goes
-    # stale and export fails with "profile doesn't include the X capability".
-    # CI cannot fix that itself — its token's push to voyager-match 403s —
-    # so the fix is one command on a Mac with repo write access:
-    #
-    #   bundle exec fastlane match appstore \
-    #     --app_identifier app.wingover.wingover --force
-    #
+    # Installs the shared distribution cert + profile into the CI keychain
+    # from the match cache. When the App ID gains a capability or the shared
+    # distribution cert rotates, run the `Renew iOS certs` workflow to refresh
+    # the cached profile in voyager-match.
     match(
       type: "appstore",
       app_identifier: APP_IDENTIFIER,
@@ -61,6 +55,35 @@ platform :ios do
       groups: ["Public Testers"],
       changelog: "GitHub Actions build #{build_number}, ref #{ENV['GITHUB_REF']}, sha #{ENV['GITHUB_SHA']}, msg #{ENV['COMMIT_MSG']}",
       reject_build_waiting_for_review: true,
+    )
+  end
+
+  desc "Renew expired App Store certificate and provisioning profile in match"
+  lane :renew_certs do
+    setup_ci if ENV["CI"]
+
+    # Delete stale Wingover App Store profiles on Apple's portal so sigh does not
+    # append a timestamp suffix (which breaks export-options.plist).
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(
+      filepath: File.expand_path("../authkey.json", __dir__),
+    )
+    base_name = "match AppStore #{APP_IDENTIFIER}"
+    Spaceship::ConnectAPI::Profile.all(filter: { name: base_name }).each do |profile|
+      next unless profile.name == base_name || profile.name.start_with?("#{base_name} ")
+      UI.message("Deleting existing portal profile '#{profile.name}' (#{profile.id})")
+      profile.delete!
+    end
+
+    match(
+      type: "appstore",
+      app_identifier: APP_IDENTIFIER,
+      api_key_path: "authkey.json",
+      readonly: false,
+      renew_expired_certs: true,
+      force: true,
+      fail_on_name_taken: true,
+      git_full_name: "github-actions[bot]",
+      git_user_email: "41898282+github-actions[bot]@users.noreply.github.com",
     )
   end
 
