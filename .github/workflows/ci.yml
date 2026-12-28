@@ -53,7 +53,7 @@ jobs:
   # distribution cert a fork's PR can never have.
   ios:
     name: iOS build
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
       - run: rustup target add aarch64-apple-ios
@@ -96,7 +96,7 @@ jobs:
   # the assertions read Ionic's tabs and inputs directly.
   ios-sim:
     name: iOS simulator tests
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
