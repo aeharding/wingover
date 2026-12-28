@@ -259,6 +259,6 @@ class IonicPlugin: Plugin {
 }
 
 @_cdecl("init_plugin_ionic")
-func initPluginIonic() -> Plugin {
+public func initPluginIonic() -> Plugin {
   return IonicPlugin()
 }

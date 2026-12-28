@@ -811,6 +811,6 @@ class WingoverPlugin: Plugin, CLLocationManagerDelegate,
 }
 
 @_cdecl("init_plugin_wingover")
-func initPlugin() -> Plugin {
+public func initPlugin() -> Plugin {
   return WingoverPlugin()
 }
